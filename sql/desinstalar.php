@@ -1,39 +1,43 @@
 <?php
 /**
- * 2007-2025 PrestaShop SA y Contribuidores
+ * Slider Responsivo - desinstalación
  *
- * AVISO DE LICENCIA
- *
- * Este código fuente está protegido por derechos de autor.
- * El uso está permitido bajo licencia.
- *
- * @author    PrestaShop SA <contacto@prestashop.com>
- * @copyright 2007-2025 PrestaShop SA y Contribuidores
+ * @author    PrestaShop
+ * @copyright 2007-2026
  * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
  */
-
 if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-// Eliminar imágenes almacenadas físicamente
-$img_dir = _PS_MODULE_DIR_.'sliderresponsivo/views/img/';
-if (is_dir($img_dir)) {
-    $files = glob($img_dir.'*');
-    foreach ($files as $file) {
-        if (is_file($file)) {
+// imágenes (carpeta actual y la de las versiones 1.1.x)
+foreach ([SliderResponsivo::getImageDir(), SliderResponsivo::getLegacyImageDir()] as $dir) {
+    if (!is_dir($dir)) {
+        continue;
+    }
+    foreach (array_merge((array) glob($dir . '*'), (array) glob($dir . '.htaccess')) as $file) {
+        if (is_file($file) && basename($file) !== 'index.php') {
             @unlink($file);
         }
     }
+    if (is_dir($dir . 'cache')) {
+        foreach ((array) array_merge((array) glob($dir . 'cache/*'), (array) glob($dir . 'cache/.htaccess')) as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+        @rmdir($dir . 'cache');
+    }
 }
+if (is_file(SliderResponsivo::getImageDir() . 'index.php')) {
+    @unlink(SliderResponsivo::getImageDir() . 'index.php');
+}
+@rmdir(SliderResponsivo::getImageDir());
 
-// Eliminar tablas
-$sql = [];
-$sql[] = 'DROP TABLE IF EXISTS `'._DB_PREFIX_.'sliderresponsivo_imagen_lang`';
-$sql[] = 'DROP TABLE IF EXISTS `'._DB_PREFIX_.'sliderresponsivo_imagen`';
-
-foreach ($sql as $query) {
-    if (Db::getInstance()->execute($query) == false) {
+foreach (['sliderresponsivo_imagen_lang', 'sliderresponsivo_imagen'] as $table) {
+    if (!Db::getInstance()->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . $table . '`')) {
         return false;
     }
 }
+
+return true;
