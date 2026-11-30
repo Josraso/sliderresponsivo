@@ -1,15 +1,8 @@
 <?php
 /**
- * 2007-2025 PrestaShop SA y Contribuidores
+ * Slider Responsivo
  *
- * AVISO DE LICENCIA
- *
- * Este código fuente está protegido por derechos de autor.
- * El uso está permitido bajo licencia.
- *
- * @author    PrestaShop SA <contacto@prestashop.com>
- * @copyright 2007-2025 PrestaShop SA y Contribuidores
- * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
+ * @author    josra
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -48,6 +41,8 @@ $sql[] = 'CREATE TABLE IF NOT EXISTS `'._DB_PREFIX_.'sliderresponsivo_imagen_lan
     `title` varchar(255) NOT NULL,
     `description` text DEFAULT NULL,
     `alt` varchar(255) DEFAULT NULL,
+    `desktop_image` varchar(255) DEFAULT NULL,
+    `mobile_image` varchar(255) DEFAULT NULL,
     PRIMARY KEY (`id_image`,`id_lang`)
 ) ENGINE='._MYSQL_ENGINE_.' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;';
 

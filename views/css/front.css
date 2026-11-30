@@ -1,287 +1,264 @@
 /**
- * 2007-2025 PrestaShop SA y Contribuidores
+ * Slider Responsivo - front
  *
- * AVISO DE LICENCIA
- *
- * Este código fuente está protegido por derechos de autor.
- * El uso está permitido bajo licencia.
- *
- * @author    PrestaShop SA <contacto@prestashop.com>
- * @copyright 2007-2025 PrestaShop SA y Contribuidores
- * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
+ * Colores y medidas en variables: se pueden cambiar desde el CSS del tema, por ejemplo
+ *   .slider-responsivo { --sr-accent: #f6b800; --sr-radius: 0; }
  */
-
-/* Contenedor principal del slider */
 .slider-responsivo {
-    position: relative;
-    width: 100%;
-    height: auto;
-    overflow: hidden;
-    margin-bottom: 1.5rem;
-    border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --sr-speed: .6s;
+  --sr-radius: 4px;
+  --sr-accent: #fff;
+  --sr-arrow-bg: rgba(255, 255, 255, .85);
+  --sr-arrow-color: #222;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  border-radius: var(--sr-radius);
+  isolation: isolate;
 }
 
-/* Contenedor de slides */
-.slider-responsivo .slides-container {
-    position: relative;
-    width: 100%;
-    height: auto;
-    min-height: 200px; /* Altura mínima para evitar colapsos */
+.slider-responsivo .sr-track {
+  position: relative;
+  touch-action: pan-y;
 }
 
-/* Slides individuales */
-.slider-responsivo .slide {
-    position: relative;
-    width: 100%;
-    height: auto;
-    display: none; /* Oculto por defecto */
-    opacity: 0;
-    transition: opacity 0.8s ease, transform 0.8s ease;
-    overflow: hidden;
+.slider-responsivo .sr-slide {
+  position: relative;
+  min-width: 0;
 }
 
-.slider-responsivo .slide.active {
-    display: block; /* Mostrar cuando está activo */
-    opacity: 1;
-    z-index: 5;
+.slider-responsivo picture,
+.slider-responsivo .sr-img {
+  display: block;
+  width: 100%;
 }
 
-/* Enlace que envuelve toda la imagen */
-.slider-responsivo .slide-link-wrapper {
-    display: block;
-    width: 100%;
-    height: 100%;
-    text-decoration: none;
-    color: inherit;
+.slider-responsivo .sr-img {
+  height: auto;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
-/* Imágenes dentro de los slides */
-.slider-responsivo .slide img, 
-.slider-responsivo .slide-link-wrapper img {
-    width: 100%;
-    height: auto; /* Auto height para mantener proporciones */
-    display: block;
+.slider-responsivo .sr-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
-/* Controles de navegación (flechas) */
-.slider-responsivo .slider-control {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 48px;
-    height: 48px;
-    background-color: rgba(255, 255, 255, 0.8);
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    color: #333;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    opacity: 0.7;
+/* ---------- efecto deslizamiento ---------- */
+.sr-effect-slide .sr-track {
+  display: flex;
+  transition: transform var(--sr-speed) cubic-bezier(.25, .8, .25, 1);
+  will-change: transform;
 }
 
-.slider-responsivo .slider-control:hover {
-    background-color: rgba(255, 255, 255, 0.95);
-    transform: translateY(-50%) scale(1.1);
-    opacity: 1;
+.sr-effect-slide .sr-slide {
+  flex: 0 0 100%;
 }
 
-.slider-responsivo .slider-control.prev {
-    left: 20px;
+.sr-effect-slide .sr-track.is-dragging {
+  transition: none;
 }
 
-.slider-responsivo .slider-control.next {
-    right: 20px;
+/* ---------- efectos desvanecer y zoom: las imágenes apiladas ---------- */
+.sr-effect-fade .sr-track,
+.sr-effect-zoom .sr-track {
+  display: grid;
 }
 
-/* Paginación (dots) */
-.slider-responsivo .slider-pagination {
-    position: absolute;
-    bottom: 20px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: center;
-    z-index: 10;
+.sr-effect-fade .sr-slide,
+.sr-effect-zoom .sr-slide {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--sr-speed) ease, visibility 0s linear var(--sr-speed), transform calc(var(--sr-speed) * 1.6) ease;
 }
 
-.slider-responsivo .slider-dot {
-    width: 12px;
-    height: 12px;
-    background-color: rgba(255, 255, 255, 0.5);
-    border: 2px solid rgba(255, 255, 255, 0.8);
-    border-radius: 50%;
-    margin: 0 5px;
-    padding: 0;
-    cursor: pointer;
-    transition: all 0.3s ease;
+.sr-effect-fade .sr-slide.is-active,
+.sr-effect-zoom .sr-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition: opacity var(--sr-speed) ease, visibility 0s, transform calc(var(--sr-speed) * 1.6) ease;
 }
 
-.slider-responsivo .slider-dot.active {
-    background-color: #fff;
-    transform: scale(1.2);
+.sr-effect-zoom .sr-slide {
+  transform: scale(1.08);
 }
 
-.slider-responsivo .slider-dot:hover {
-    background-color: rgba(255, 255, 255, 0.9);
-    transform: scale(1.1);
+.sr-effect-zoom .sr-slide.is-active {
+  transform: scale(1);
 }
 
-/* Efectos de transición */
-
-/* 1. Efecto Slide */
-.slider-responsivo .slide.slide-left {
-    transform: translateX(-100%);
+/* ---------- título y descripción opcionales ---------- */
+.slider-responsivo .sr-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3rem 4.5rem 2.75rem;
+  color: #fff;
+  background: linear-gradient(to top, rgba(0, 0, 0, .6), rgba(0, 0, 0, 0));
+  pointer-events: none;
 }
 
-.slider-responsivo .slide.slide-right {
-    transform: translateX(100%);
+.slider-responsivo .sr-caption__title {
+  margin: 0 0 .25rem;
+  font-size: clamp(1.1rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: inherit;
 }
 
-.slider-responsivo .slide.slide-from-left {
-    transform: translateX(-100%);
+.slider-responsivo .sr-caption__text {
+  margin: 0;
+  max-width: 46rem;
+  font-size: clamp(.85rem, 1.3vw, 1.05rem);
+  line-height: 1.45;
+  color: inherit;
 }
 
-.slider-responsivo .slide.slide-from-right {
-    transform: translateX(100%);
+/* ---------- flechas ---------- */
+.slider-responsivo .sr-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sr-arrow-bg);
+  color: var(--sr-arrow-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+  cursor: pointer;
+  opacity: .85;
+  transition: opacity .2s, transform .2s;
 }
 
-.slider-responsivo .slide.active.slide-from-left,
-.slider-responsivo .slide.active.slide-from-right {
-    transform: translateX(0);
+.slider-responsivo .sr-arrow svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
 }
 
-/* 2. Efecto Fade */
-.slider-responsivo .slide.fade-out {
-    opacity: 0;
+.slider-responsivo .sr-arrow:hover {
+  opacity: 1;
+  transform: scale(1.06);
 }
 
-.slider-responsivo .slide.fade-in {
-    opacity: 0;
+.slider-responsivo .sr-prev { left: 16px; }
+.slider-responsivo .sr-next { right: 16px; }
+
+/* ---------- puntos ---------- */
+.slider-responsivo .sr-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
 }
 
-.slider-responsivo .slide.active.fade-in {
-    opacity: 1;
+.slider-responsivo .sr-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .25);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .15);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: width .25s, background-color .25s;
 }
 
-/* 3. Efecto Zoom */
-.slider-responsivo .slide.zoom-out {
-    transform: scale(1.2);
-    opacity: 0;
+.slider-responsivo .sr-dot.is-active {
+  width: 26px;
+  background: var(--sr-accent);
 }
 
-.slider-responsivo .slide.zoom-in {
-    transform: scale(0.8);
-    opacity: 0;
+/* ---------- pausa / reanudar ---------- */
+.slider-responsivo .sr-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .35);
+  color: #fff;
+  cursor: pointer;
+  opacity: .7;
 }
 
-.slider-responsivo .slide.active.zoom-in {
-    transform: scale(1);
-    opacity: 1;
+.slider-responsivo .sr-toggle:hover { opacity: 1; }
+.slider-responsivo .sr-toggle svg { width: 16px; height: 16px; fill: currentColor; }
+.slider-responsivo .sr-toggle .sr-ico-play { display: none; }
+.slider-responsivo.is-paused .sr-toggle .sr-ico-play { display: block; }
+.slider-responsivo.is-paused .sr-toggle .sr-ico-pause { display: none; }
+
+/* ---------- accesibilidad ---------- */
+.slider-responsivo button:focus-visible,
+.slider-responsivo .sr-link:focus-visible {
+  outline: 3px solid #2fb5d2;
+  outline-offset: 2px;
 }
 
-/* Accesibilidad y enfoque */
-.slider-responsivo .slider-control:focus,
-.slider-responsivo .slider-dot:focus {
-    outline: 2px solid #2fb5d2;
-    outline-offset: 2px;
+.slider-responsivo .sr-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-/* Mejoras de accesibilidad */
-.slider-responsivo .slider-control span {
-    clip: rect(1px, 1px, 1px, 1px);
-    height: 1px;
-    width: 1px;
-    overflow: hidden;
-    position: absolute;
+/* ---------- móvil ---------- */
+@media (max-width: 767px) {
+  .slider-responsivo .sr-arrow {
+    width: 34px;
+    height: 34px;
+    margin-top: -17px;
+  }
+  .slider-responsivo .sr-arrow svg { width: 18px; height: 18px; }
+  .slider-responsivo .sr-prev { left: 8px; }
+  .slider-responsivo .sr-next { right: 8px; }
+  .slider-responsivo .sr-dots { bottom: 8px; }
+  .slider-responsivo .sr-caption { padding: 2rem 1rem 2.25rem; }
+  .slider-responsivo .sr-toggle { width: 26px; height: 26px; right: 8px; bottom: 6px; }
 }
 
-.slider-responsivo .slider-control:before {
-    font-family: "Material Icons", "FontAwesome";
-    font-size: 24px;
-    line-height: 1;
+@media (hover: none) {
+  .slider-responsivo .sr-arrow { opacity: .75; }
 }
 
-.slider-responsivo .slider-control.prev:before {
-    content: "❮";
+@media (prefers-reduced-motion: reduce) {
+  .slider-responsivo .sr-track,
+  .slider-responsivo .sr-slide {
+    transition: none !important;
+  }
 }
 
-.slider-responsivo .slider-control.next:before {
-    content: "❯";
-}
-
-/* Media queries para responsividad */
-@media (max-width: 992px) {
-    .slider-responsivo .slider-control {
-        width: 40px;
-        height: 40px;
-    }
-}
-
-@media (max-width: 768px) {
-    .slider-responsivo .slider-control {
-        width: 36px;
-        height: 36px;
-    }
-    
-    .slider-responsivo .slider-control.prev {
-        left: 10px;
-    }
-    
-    .slider-responsivo .slider-control.next {
-        right: 10px;
-    }
-    
-    .slider-responsivo .slider-pagination {
-        bottom: 10px;
-    }
-}
-
-@media (max-width: 576px) {
-    .slider-responsivo .slider-control {
-        width: 32px;
-        height: 32px;
-    }
-    
-    .slider-responsivo .slider-dot {
-        width: 10px;
-        height: 10px;
-        margin: 0 3px;
-    }
-    
-    .slider-responsivo .slider-pagination {
-        bottom: 8px;
-    }
-}
-
-/* Efectos de hover */
-.slider-responsivo:hover .slider-control {
-    opacity: 0.9;
-}
-
-/* Animación de carga */
-.slider-responsivo.loading .slides-container:before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 40px;
-    height: 40px;
-    margin: -20px 0 0 -20px;
-    border: 4px solid rgba(0, 0, 0, 0.1);
-    border-top-color: #2fb5d2;
-    border-radius: 50%;
-    animation: slider-loading 1s infinite linear;
-    z-index: 20;
-}
-
-@keyframes slider-loading {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+/* ---------- ancho completo de pantalla ---------- */
+/* Sale del contenedor centrado del tema sin tocar su plantilla */
+.slider-responsivo.sr-full-width {
+  width: 100vw;
+  max-width: 100vw;
+  left: 50%;
+  margin-left: -50vw;
+  border-radius: 0;
 }
