@@ -4,14 +4,14 @@
  *
  * Slider con imagen distinta para escritorio y móvil (y, opcionalmente, por idioma).
  *
- * @author    PrestaShop
- * @copyright 2007-2026
- * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
+ * @author    josra
+ * @copyright 2025-2026 josra
  */
 if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+require_once dirname(__FILE__) . '/classes/SliderresponsivoUpdater.php';
 require_once dirname(__FILE__) . '/models/SliderResponsivoModelo.php';
 
 use PrestaShop\PrestaShop\Core\Module\WidgetInterface;
@@ -38,6 +38,7 @@ class SliderResponsivo extends Module implements WidgetInterface
         'SLIDERRESPONSIVO_ARROWS' => 1,
         'SLIDERRESPONSIVO_DOTS' => 1,
         'SLIDERRESPONSIVO_CAPTION' => 0,
+        'SLIDERRESPONSIVO_FULL_WIDTH' => 0,
     ];
 
     /** @var array diapositivas ya calculadas por idioma (cabecera + widget en la misma página) */
@@ -47,8 +48,8 @@ class SliderResponsivo extends Module implements WidgetInterface
     {
         $this->name = 'sliderresponsivo';
         $this->tab = 'front_office_features';
-        $this->version = '1.2.1';
-        $this->author = 'PrestaShop';
+        $this->version = '1.4.0';
+        $this->author = 'josra';
         $this->need_instance = 0;
         $this->bootstrap = true;
 
@@ -80,11 +81,15 @@ class SliderResponsivo extends Module implements WidgetInterface
 
         return parent::install()
             && $this->registerHook('displayHome')
-            && $this->registerHook('actionFrontControllerSetMedia');
+            && $this->registerHook('actionFrontControllerSetMedia')
+            && $this->getUpdater()->registerHooks();
     }
 
     public function uninstall()
     {
+        // aviso al servidor de actualizaciones (nunca impide desinstalar)
+        $this->getUpdater()->notifyUninstall();
+
         if (!(bool) include dirname(__FILE__) . '/sql/desinstalar.php') {
             return false;
         }
@@ -92,8 +97,85 @@ class SliderResponsivo extends Module implements WidgetInterface
         foreach (array_keys(self::$defaults) as $key) {
             Configuration::deleteByName($key);
         }
+        Configuration::deleteByName('SLIDERRESPONSIVO_UPD_TS');
+        Configuration::deleteByName('SLIDERRESPONSIVO_UPD_INFO');
+        Configuration::deleteByName('SLIDERRESPONSIVO_UPD_SU');
+        Configuration::deleteByName('SLIDERRESPONSIVO_UPD_LT');
 
         return parent::uninstall();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Actualizaciones                                                    */
+    /* ------------------------------------------------------------------ */
+
+    public function getUpdater()
+    {
+        return new SliderresponsivoUpdater($this);
+    }
+
+    /** Aviso periódico al servidor de actualizaciones (solo en el back-office) */
+    public function hookActionAdminControllerSetMedia($params)
+    {
+        $this->getUpdater()->maybePing();
+    }
+
+    /** PS 8.1+: la versión nueva aparece en Gestor de módulos > Actualizaciones */
+    public function hookActionListModules($params)
+    {
+        return $this->getUpdater()->getNativeModuleList();
+    }
+
+    /**
+     * Repara las tablas si vienen de otra versión del módulo. La 1.3.x de julio guardaba las imágenes
+     * solo por idioma y quitó las columnas de la tabla principal: sin ellas fallan el listado y el guardado.
+     * Se ejecuta en el upgrade y al abrir la configuración (por si se actualizó subiendo archivos por FTP).
+     *
+     * @return bool
+     */
+    public static function ensureSchema()
+    {
+        $db = Db::getInstance();
+        $main = _DB_PREFIX_ . 'sliderresponsivo_imagen';
+        $lang = _DB_PREFIX_ . 'sliderresponsivo_imagen_lang';
+        if (!$db->executeS('SHOW TABLES LIKE \'' . pSQL($main) . '\'')) {
+            return (bool) include dirname(__FILE__) . '/sql/instalar.php';
+        }
+
+        $ok = true;
+        foreach ([$main => 'url', $lang => 'alt'] as $table => $after) {
+            $columns = [];
+            foreach ((array) $db->executeS('SHOW COLUMNS FROM `' . $table . '`') as $c) {
+                $columns[] = $c['Field'];
+            }
+            if (!in_array('desktop_image', $columns, true)) {
+                $ok = $db->execute('ALTER TABLE `' . $table . '` ADD `desktop_image` varchar(255) NOT NULL DEFAULT \'\' AFTER `' . ($table === $main ? 'id_image' : $after) . '`') && $ok;
+            }
+            if (!in_array('mobile_image', $columns, true)) {
+                $ok = $db->execute('ALTER TABLE `' . $table . '` ADD `mobile_image` varchar(255) NOT NULL DEFAULT \'\' AFTER `desktop_image`') && $ok;
+            }
+        }
+        if (!$ok) {
+            return false;
+        }
+
+        // Diapositivas sin imagen principal (venían de la 1.3.x): se toma la del idioma por defecto o, si no tiene, la de otro idioma
+        $idDefault = (int) Configuration::get('PS_LANG_DEFAULT');
+        $empty = $db->executeS('SELECT `id_image` FROM `' . $main . '` WHERE `desktop_image` = \'\' OR `desktop_image` IS NULL');
+        foreach ((array) $empty as $row) {
+            $id = (int) $row['id_image'];
+            $src = $db->getRow('SELECT `desktop_image`, `mobile_image` FROM `' . $lang . '`
+                WHERE `id_image` = ' . $id . ' AND `desktop_image` <> \'\' AND `desktop_image` IS NOT NULL
+                ORDER BY (`id_lang` = ' . $idDefault . ') DESC, `id_lang` ASC');
+            if ($src) {
+                $db->update('sliderresponsivo_imagen', [
+                    'desktop_image' => pSQL($src['desktop_image']),
+                    'mobile_image' => pSQL($src['mobile_image'] ? $src['mobile_image'] : $src['desktop_image']),
+                ], '`id_image` = ' . $id);
+            }
+        }
+
+        return true;
     }
 
     /** Carpeta física de las imágenes */
@@ -288,6 +370,7 @@ class SliderResponsivo extends Module implements WidgetInterface
                 'dots' => (int) self::conf('SLIDERRESPONSIVO_DOTS'),
                 'caption' => (int) self::conf('SLIDERRESPONSIVO_CAPTION'),
                 'breakpoint' => max(1, (int) self::conf('SLIDERRESPONSIVO_WIDTH_MOBILE')),
+                'full_width' => (int) self::conf('SLIDERRESPONSIVO_FULL_WIDTH'),
             ],
             'sr_hook' => (string) $hookName,
         ];
@@ -363,13 +446,15 @@ class SliderResponsivo extends Module implements WidgetInterface
     public function getContent()
     {
         self::prepareImageDir();
+        self::ensureSchema();
 
         // respuestas AJAX
         if (Tools::getValue('srAction')) {
             $this->processAjax((string) Tools::getValue('srAction'));
         }
 
-        $output = '';
+        $updater = $this->getUpdater();
+        $output = $updater->processRequest();
         $messages = [
             1 => $this->l('Imagen eliminada'),
             3 => $this->l('Imagen añadida'),
@@ -397,7 +482,13 @@ class SliderResponsivo extends Module implements WidgetInterface
 
         $this->addAdminMedia();
 
-        return $output . $this->renderImageList() . $this->renderConfigForm();
+        $forms = $this->renderImageList() . $this->renderConfigForm();
+        $info = $updater->getInfo();
+        $panel = $updater->renderPanel();
+
+        return !empty($info['update_available'])
+            ? $output . $panel . $forms
+            : $output . $forms . $panel;
     }
 
     protected function addAdminMedia()
@@ -588,7 +679,7 @@ class SliderResponsivo extends Module implements WidgetInterface
             $errors[] = $this->l('Efecto no válido');
         }
         $values['SLIDERRESPONSIVO_EFFECT'] = $effect;
-        foreach (['WEBP', 'AUTOPLAY', 'PAUSE_HOVER', 'ARROWS', 'DOTS', 'CAPTION'] as $k) {
+        foreach (['WEBP', 'AUTOPLAY', 'PAUSE_HOVER', 'ARROWS', 'DOTS', 'CAPTION', 'FULL_WIDTH'] as $k) {
             $values['SLIDERRESPONSIVO_' . $k] = (int) (bool) Tools::getValue('SLIDERRESPONSIVO_' . $k);
         }
         if ($errors) {
@@ -1145,6 +1236,7 @@ class SliderResponsivo extends Module implements WidgetInterface
                     $switch('SLIDERRESPONSIVO_ARROWS', $this->l('Mostrar flechas')),
                     $switch('SLIDERRESPONSIVO_DOTS', $this->l('Mostrar puntos')),
                     $switch('SLIDERRESPONSIVO_CAPTION', $this->l('Mostrar título y descripción sobre la imagen'), $this->l('Si está desactivado, el título y la descripción solo se usan para SEO y accesibilidad.')),
+                    $switch('SLIDERRESPONSIVO_FULL_WIDTH', $this->l('Ancho completo de pantalla'), $this->l('El slider ocupa todo el ancho de la ventana aunque el tema lo meta en una columna centrada.')),
                 ],
                 'submit' => ['title' => $this->l('Guardar'), 'name' => 'submitSliderResponsivoConfig'],
             ]],

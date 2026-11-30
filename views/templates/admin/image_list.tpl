@@ -1,9 +1,7 @@
 {**
  * Slider Responsivo - back office: lista y formulario de imágenes
  *
- * @author    PrestaShop
- * @copyright 2007-2026
- * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
+ * @author    josra
  *}
 <div id="sliderresponsivo-admin">
 

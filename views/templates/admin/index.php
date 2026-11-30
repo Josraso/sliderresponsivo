@@ -1,15 +1,8 @@
 <?php
 /**
- * 2007-2025 PrestaShop SA y Contribuidores
+ * Slider Responsivo
  *
- * AVISO DE LICENCIA
- *
- * Este código fuente está protegido por derechos de autor.
- * El uso está permitido bajo licencia.
- *
- * @author    PrestaShop SA <contacto@prestashop.com>
- * @copyright 2007-2025 PrestaShop SA y Contribuidores
- * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
+ * @author    josra
  */
 
 header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');

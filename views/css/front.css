@@ -252,3 +252,13 @@
     transition: none !important;
   }
 }
+
+/* ---------- ancho completo de pantalla ---------- */
+/* Sale del contenedor centrado del tema sin tocar su plantilla */
+.slider-responsivo.sr-full-width {
+  width: 100vw;
+  max-width: 100vw;
+  left: 50%;
+  margin-left: -50vw;
+  border-radius: 0;
+}

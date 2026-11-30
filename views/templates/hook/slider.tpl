@@ -1,13 +1,11 @@
 {**
  * Slider Responsivo
  *
- * @author    PrestaShop
- * @copyright 2007-2026
- * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
+ * @author    josra
  *}
 {if !empty($sr_slides)}
 {assign var=sr_count value=$sr_slides|count}
-<section class="slider-responsivo sr-effect-{$sr_config.effect|escape:'html':'UTF-8'}{if $sr_count < 2} sr-single{/if}"
+<section class="slider-responsivo sr-effect-{$sr_config.effect|escape:'html':'UTF-8'}{if $sr_count < 2} sr-single{/if}{if $sr_config.full_width} sr-full-width{/if}"
          data-sr='{ldelim}"autoplay":{$sr_config.autoplay|intval},"speed":{$sr_config.speed|intval},"pause":{$sr_config.pause|intval},"effect":"{$sr_config.effect|escape:'html':'UTF-8'}"{rdelim}'
          aria-roledescription="carousel"
          aria-label="{l s='Imágenes destacadas' mod='sliderresponsivo'}">
@@ -62,7 +60,7 @@
       <div class="sr-dots">
         {foreach from=$sr_slides item=slide name=srd}
           <button type="button" class="sr-dot{if $smarty.foreach.srd.first} is-active{/if}"
-                  aria-label="{l s='Ir a la imagen %d' sprintf=[$smarty.foreach.srd.iteration] mod='sliderresponsivo'}"
+                  aria-label="{l s='Ir a la imagen' mod='sliderresponsivo'} {$smarty.foreach.srd.iteration|intval}"
                   {if $smarty.foreach.srd.first}aria-current="true"{/if}></button>
         {/foreach}
       </div>
